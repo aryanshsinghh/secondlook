@@ -1,0 +1,63 @@
+# Try SecondLook on one machine: the app, Postgres, and a local mail catcher.
+#
+#   AUTH_SECRET=$(openssl rand -base64 48) docker compose up --build
+#
+#   App:    http://localhost:3000
+#   Emails: http://localhost:8025   (Mailpit catches everything; nothing is really sent)
+#
+# Ports already taken? Set APP_PORT and MAILPIT_PORT.
+#
+# For a real deployment, point EMAIL_* at a real provider and remove the mailpit
+# service. See docs/deployment.md.
+
+services:
+  app:
+    build: .
+    ports:
+      - "${APP_PORT:-3000}:3000"
+    environment:
+      APP_URL: ${APP_URL:-http://localhost:${APP_PORT:-3000}}
+      AUTH_SECRET: ${AUTH_SECRET:?Set AUTH_SECRET to a random string of 32+ characters}
+      DATABASE_URL: postgres://secondlook:secondlook@db:5432/secondlook
+      ADMIN_EMAILS: ${ADMIN_EMAILS:-}
+      EMAIL_PROVIDER: ${EMAIL_PROVIDER:-smtp}
+      EMAIL_FROM: ${EMAIL_FROM:-SecondLook <hello@localhost>}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      SMTP_HOST: ${SMTP_HOST:-mailpit}
+      SMTP_PORT: ${SMTP_PORT:-1025}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      SMTP_SECURE: ${SMTP_SECURE:-false}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      MATCH_LLM: ${MATCH_LLM:-auto}
+    volumes:
+      - uploads:/app/.data
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: secondlook
+      POSTGRES_PASSWORD: secondlook
+      POSTGRES_DB: secondlook
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U secondlook -d secondlook"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - "${MAILPIT_PORT:-8025}:8025"
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  uploads:

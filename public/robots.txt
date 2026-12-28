@@ -1,0 +1,11 @@
+User-agent: *
+Allow: /
+Disallow: /intros/
+Disallow: /requests/
+Disallow: /dashboard
+Disallow: /profile
+Disallow: /admin
+Disallow: /auth/
+Disallow: /email-preferences
+Disallow: /api/
+Disallow: /dev/
